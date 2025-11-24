@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Premium Weather Dashboard</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@200;300;400;500;600&display=swap');
+
+*{margin:0;padding:0;box-sizing:border-box;}
+body{font-family:'Inter',sans-serif;}
+
+.glass-panel{background:rgba(45,55,72,0.3);backdrop-filter:blur(25px);border:1px solid rgba(255,255,255,0.15);box-shadow:0 8px 32px rgba(0,0,0,0.4), inset 0 1px 0 rgba(255,255,255,0.1), 0 0 80px rgba(255,255,255,0.03);}
+.glass-card{background:rgba(255,255,255,0.08);backdrop-filter:blur(12px);border:1px solid rgba(255,255,255,0.12);transition:all 0.3s ease;}
+.glass-card:hover{background:rgba(255,255,255,0.12);transform:translateY(-2px);}
+.btn-premium{background:linear-gradient(135deg, rgba(255,255,255,0.2), rgba(255,255,255,0.1));backdrop-filter:blur(15px);border:1px solid rgba(255,255,255,0.25);box-shadow:0 8px 32px rgba(0,0,0,0.3), inset 0 1px 0 rgba(255,255,255,0.2),0 0 30px rgba(255,255,255,0.1);transition:all 0.4s cubic-bezier(0.4,0,0.2,1);}
+.btn-premium:hover{transform:translateY(-4px);box-shadow:0 16px 48px rgba(0,0,0,0.4), inset 0 1px 0 rgba(255,255,255,0.3),0 0 50px rgba(255,255,255,0.2);background:linear-gradient(135deg, rgba(255,255,255,0.3), rgba(255,255,255,0.15));}
+.gradient-line{filter:drop-shadow(0 0 25px rgba(251,191,36,0.7));}
+.weather-bg{filter:brightness(0.65) contrast(1.1);transition:all 1.5s ease;height:130vh;background-size:cover;background-position:center; background: no-repeat;}
+@media (max-width: 480px){.weather-bg{height:150vh}}
+#tempGraph{filter:drop-shadow(0 0 15px rgba(251,191,36,0.6));}
+.search-input{background:transparent;outline:none;color:white;width:100%;}
+.search-input::placeholder{color:rgba(255,255,255,0.5);}
+.metric-icon{filter:drop-shadow(0 0 8px currentColor);}
+.temp-glow{text-shadow:0 0 40px rgba(255,255,255,0.3);}
+.hero-title{text-shadow:0 4px 30px rgba(0,0,0,0.5);}
+.air-dot{box-shadow:0 0 15px currentColor;animation:pulse 2s ease-in-out infinite;}
+@keyframes pulse{0%,100%{opacity:1;}50%{opacity:0.7;}}
+.fade-in{animation:fadeIn 0.8s ease-out;}
+@keyframes fadeIn{from{opacity:0;transform:translateY(10px);}to{opacity:1;transform:translateY(0);}}
+::-webkit-scrollbar{width:0px;}
+.panel-content{height:100%;display:flex;flex-direction:column;justify-content:space-between;}
+</style>
+</head>
+<body>
+<div class="h-screen w-full relative bg-slate-900">
+    <div id="weatherBg" class="absolute inset-0 bg-cover bg-center weather-bg lg:h-[150vh] md:"></div>
+    <div class="absolute inset-0 bg-gradient-to-br from-black/30 via-transparent to-black/40"></div>
+    <div class="relative h-full flex flex-col md:flex-row">
+        <!-- LEFT PANEL -->
+        <div class="w-full md:w-[440px] h-full p-4 md:p-6 flex flex-col">
+            <div class="glass-panel rounded-3xl p-6 md:p-7 fade-in flex-1 flex flex-col justify-between">
+                <div>
+                    <!-- City Input -->
+                    <div class="flex items-center gap-3 mb-4 p-3 rounded-2xl glass-card">
+                        <svg class="w-5 h-5 text-white/70 metric-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"/>
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"/>
+                        </svg>
+                        <input type="text" id="cityInput" class="search-input font-light text-sm md:text-base flex-1" placeholder="Enter city name..."/>
+                        <button onclick="searchWeather()" class="text-white/70 hover:text-white transition-all hover:scale-110">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
+                            </svg>
+                        </button>
+                    </div>
+                    <!-- Main Temperature -->
+                    <div class="mb-6">
+                        <div class="text-5xl md:text-7xl font-extralight text-white mb-1 temp-glow"><span id="mainTemp">--</span>°</div>
+                        <div class="text-sm md:text-xl font-light text-white/60" id="tempRange">Loading...</div>
+                        <div class="text-xs md:text-sm font-light text-white/50 mt-1" id="weatherCondition">--</div>
+                    </div>
+                    <!-- Weather Metrics -->
+                    <div class="grid grid-cols-2 gap-3 mb-5">
+                        <div class="p-3 md:p-4 rounded-xl glass-card">
+                            <div class="flex items-center gap-2 mb-1">
+                                <svg class="w-4 h-4 text-blue-400 metric-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"/>
+                                </svg>
+                                <span class="text-white/60 text-xs md:text-sm font-light">Humidity</span>
+                            </div>
+                            <div class="text-xl md:text-2xl font-light text-white"><span id="humidity">--</span>%</div>
+                        </div>
+                        <div class="p-3 md:p-4 rounded-xl glass-card">
+                            <div class="flex items-center gap-2 mb-1">
+                                <svg class="w-4 h-4 text-cyan-400 metric-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M14 5l7 7m0 0l-7 7m7-7H3"/>
+                                </svg>
+                                <span class="text-white/60 text-xs md:text-sm font-light">Wind</span>
+                            </div>
+                            <div class="text-xl md:text-2xl font-light text-white"><span id="windSpeed">--</span> km/h</div>
+                            <div class="text-xs text-white/50 font-light" id="windDir">--</div>
+                        </div>
+                        <div class="p-3 md:p-4 rounded-xl glass-card">
+                            <div class="flex items-center gap-2 mb-1">
+                                <svg class="w-4 h-4 text-slate-300 metric-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M3 15a4 4 0 004 4h9a5 5 0 10-.1-9.999 5.002 5.002 0 10-9.78 2.096A4.001 4.001 0 003 15z"/>
+                                </svg>
+                                <span class="text-white/60 text-xs md:text-sm font-light">Clouds</span>
+                            </div>
+                            <div class="text-xl md:text-2xl font-light text-white"><span id="clouds">--</span>%</div>
+                        </div>
+                        <div class="p-3 md:p-4 rounded-xl glass-card">
+                            <div class="flex items-center gap-2 mb-1">
+                                <svg class="w-4 h-4 text-orange-400 metric-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z"/>
+                                </svg>
+                                <span class="text-white/60 text-xs md:text-sm font-light">Feels Like</span>
+                            </div>
+                            <div class="text-xl md:text-2xl font-light text-white"><span id="feelsLike">--</span>°</div>
+                        </div>
+                    </div>
+                </div>
+                <!-- BOTTOM Metrics and Graphs -->
+                <div>
+                    <!-- Air Quality -->
+                    <div class="mb-4 p-3 md:p-4 rounded-xl glass-card">
+                        <div class="text-white/70 text-xs md:text-sm font-light mb-2 uppercase tracking-wider">Air Quality</div>
+                        <div class="flex items-center gap-4 mb-2">
+                            <div class="flex items-center gap-2"><div class="w-2.5 h-2.5 rounded-full bg-green-400 air-dot"></div><span class="text-xs text-white/60 font-light">Good</span></div>
+                            <div class="flex items-center gap-2"><div class="w-2.5 h-2.5 rounded-full bg-yellow-400 air-dot"></div><span class="text-xs text-white/60 font-light">Moderate</span></div>
+                            <div class="flex items-center gap-2"><div class="w-2.5 h-2.5 rounded-full bg-red-500 air-dot"></div><span class="text-xs text-white/60 font-light">Poor</span></div>
+                        </div>
+                        <div id="airQualityStatus" class="px-2 py-1 rounded-lg bg-green-500/20 border border-green-400/30 text-xs font-light">Checking...</div>
+                    </div>
+                    <!-- 24-Hour Temp Graph -->
+                    <div class="p-3 md:p-4 rounded-xl glass-card">
+                        <div class="text-white/70 text-xs md:text-sm font-light mb-2 uppercase tracking-wider">24-Hour Trend</div>
+                        <div class="relative h-24">
+                            <svg id="tempGraph" class="w-full h-full" viewBox="0 0 300 80" preserveAspectRatio="none">
+                                <path id="graphPath" fill="none" stroke="url(#gradient)" stroke-width="2.5"/>
+                                <defs>
+                                    <linearGradient id="gradient" x1="0%" y1="0%" x2="100%" y2="0%">
+                                        <stop offset="0%" style="stop-color:#fbbf24;stop-opacity:1"/>
+                                        <stop offset="50%" style="stop-color:#f59e0b;stop-opacity:1"/>
+                                        <stop offset="100%" style="stop-color:#fb923c;stop-opacity:1"/>
+                                    </linearGradient>
+                                </defs>
+                            </svg>
+                        </div>
+                        <div id="graphLabels" class="flex justify-between text-xs md:text-sm text-white/40 mt-2"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <!-- RIGHT PANEL -->
+        <div class="flex-1 relative flex flex-col justify-between p-6 md:p-16">
+            <div class="text-center mt-16 md:mt-24 fade-in">
+                <h1 class="text-5xl md:text-7xl font-extralight text-white mb-4 md:mb-5 hero-title" id="heroTitle">Loading Weather...</h1>
+                <div class="text-xl md:text-2xl font-light text-white/80" id="heroLocation">--</div>
+                <div class="text-sm md:text-lg font-light text-white/60 mt-1 md:mt-2"><span id="heroDate">--</span> • <span id="heroTime">--</span></div>
+            </div>
+            <div class="max-w-3xl mx-auto text-center mb-10 md:mb-16 fade-in">
+                <p class="text-base md:text-xl font-light text-white/90 leading-relaxed mb-6 md:mb-10 px-4 md:px-8" id="heroDesc">Preparing detailed weather information...</p>
+
+            </div>
+            <div class="relative h-24 md:h-32 fade-in">
+                <svg class="w-full h-full gradient-line" viewBox="0 0 1000 120" preserveAspectRatio="none">
+                    <path id="bottomCurve" fill="none" stroke="url(#bottomGradient)" stroke-width="3.5"/>
+                    <defs>
+                        <linearGradient id="bottomGradient" x1="0%" y1="0%" x2="100%" y2="0%">
+                            <stop offset="0%" style="stop-color:#fbbf24;stop-opacity:1"/>
+                            <stop offset="50%" style="stop-color:#f59e0b;stop-opacity:1"/>
+                            <stop offset="100%" style="stop-color:#fb923c;stop-opacity:1"/>
+                        </linearGradient>
+                    </defs>
+                </svg>
+                <div id="cityTemps" class="absolute inset-0 flex justify-around items-end pb-4 md:pb-6"></div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script src="/app.js"></script>
+
+</body>
+</html>
